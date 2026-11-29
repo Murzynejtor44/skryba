@@ -1,0 +1,10 @@
+# dane programu nie należą do repozytorium (narzędzia ~14 GB, projekty ze skanami)
+narzedzia/
+praca/
+*.pdf
+*.png
+*.jpg
+*.gguf
+__pycache__/
+*.pyc
+.venv/
