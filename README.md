@@ -5,7 +5,7 @@ Skryba zamienia zeskanowany PDF (którego nie da się edytować) na PDF z prawdz
 - **książka**: składa tekst od nowa w równy, czysty PDF do druku,
 - **dokument**: zachowuje wygląd strony, a grafiki, pieczątki i podpisy zostawia jako obrazki.
 
-> Claude AI slop, vibecoded 100% for fun.
+> Claude AI slop, vibecoded 100% for fun (czyt. zrobione w całości przez Claude).
 
 **Czym różni się od zwykłego OCR (np. w Wordzie):** każdą stronę czytają trzy programy, a Skryba porównuje
 wyniki i pyta Cię tylko tam, gdzie się nie zgadzają. Dzięki temu błędów jest prawie zero. Działa bez
