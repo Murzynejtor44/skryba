@@ -1,51 +1,21 @@
 # Skryba
 
-**Skryba robi ze zeskanowanej książki albo pisma prawdziwy tekst**, który można zaznaczyć, skopiować,
-poprawić i wydrukować od nowa. Na wejściu jest PDF, w którym strony są tylko zdjęciami (tak wyglądają
-skany z biblioteki, z archive.org albo z ksero). Na wyjściu dostajesz albo nowo złożoną książkę gotową
-do druku, albo pismo odtworzone tak, jak wyglądało, ale z tekstem, który da się edytować.
+Skryba zamienia zeskanowany PDF (którego nie da się edytować) na PDF z prawdziwym tekstem. Ma dwa tryby:
+
+- **książka**: składa tekst od nowa w równy, czysty PDF do druku,
+- **dokument**: zachowuje wygląd strony, a grafiki, pieczątki i podpisy zostawia jako obrazki.
 
 > Claude AI slop, vibecoded 100% for fun.
 
-## Czym to się różni od „PDF do Worda” i zwykłego OCR
+**Czym różni się od zwykłego OCR (np. w Wordzie):** każdą stronę czytają trzy programy, a Skryba porównuje
+wyniki i pyta Cię tylko tam, gdzie się nie zgadzają. Dzięki temu błędów jest prawie zero. Działa bez
+internetu, ale wolno (ok. minuty na stronę).
 
-- **Mniej błędów i wiadomo, gdzie ich szukać.** Zwykłe rozpoznawanie tekstu (OCR) w Wordzie, Adobe czy
-  Google czyta stronę raz, jednym programem, i pomyłki zostawia po cichu. Skryba czyta każdą stronę trzy
-  razy, trzema różnymi programami, i porównuje odczyty słowo po słowie. To, co się zgadza, przyjmuje.
-  Tam, gdzie odczyty się różnią, pokazuje Ci wycinek skanu i warianty do wyboru (zwykle 1–2 miejsca na
-  stronę). W testach na starym druku klasyczny OCR robił 13 błędów na stronę, najlepszy pojedynczy model
-  AI 3, a Skryba po porównaniu prawie zero (szczegóły niżej, w „Wynikach testów”).
-- **Książka zostaje książką.** Word i podobne programy przy zamianie PDF-a próbują odtworzyć wygląd
-  strony (ramki, pola tekstowe, połamane wiersze) i układ często się rozsypuje. Skryba w trybie **książka** wyjmuje sam tekst (akapity, przypisy dolne, kursywa) i składa go od nowa,
-  np. w formacie A5, także jako składki do zszycia. Pieczątki biblioteki, numery stron i plamy nie trafiają
-  do tekstu.
-- **Pismo zostaje pismem.** W trybie **dokument** tekst stoi tam, gdzie na skanie, a logo, pieczątki,
-  podpisy i linie tabel zostają jako obrazki wycięte ze skanu.
-- **Wszystko na Twoim komputerze.** Bez chmury i bez konta, skany nigdzie nie wychodzą. Internet jest
-  potrzebny tylko raz, przy instalacji.
-- **Za to wolniej i potrzebna jest mocna karta graficzna:** około minuty na stronę, więc książka na
-  260 stron to ok. 4,5 godziny pracy komputera (można przerywać i wznawiać).
+**Jak działa:** Tesseract (zwykły OCR) i dwa modele AI na karcie graficznej (Qwen i MinerU) czytają stronę,
+program porównuje odczyty słowo po słowie, a sporne miejsca poprawiasz klawiszem 1, 2 albo 3.
 
-## Jak to działa w skrócie
-
-1. Program wycina strony z PDF-a.
-2. Każdą stronę czytają trzy programy: **Tesseract** (klasyczny OCR: nie zmyśla słów, ale myli znaki),
-   **Qwen3.5-9B** (model AI, który „patrzy” na obraz strony: najdokładniejszy, ale potrafi po cichu podmienić
-   słowo na inne) i **MinerU** (model AI do dokumentów, dobrze rozpoznaje m.in. przypisy). Oba modele AI
-   działają lokalnie, na karcie graficznej.
-3. Odczyty są porównywane słowo po słowie. Spory rozstrzyga głosowanie, słownik i reguły interpunkcji.
-   Czego nie da się rozstrzygnąć pewnie, trafia do Ciebie do korekty (wybór klawiszem 1, 2 albo 3).
-4. Na koniec powstaje PDF: nowy skład książki albo odtworzone strony pisma, plus sam tekst.
-
-## Wymagania
-
-- Linux: Ubuntu, KDE neon albo Debian (na innych dystrybucjach pakiety trzeba dobrać samemu).
-- Karta graficzna z ok. 8 GB pamięci i działającym Vulkanem (AMD, Intel albo NVIDIA).
-- Ok. 14 GB miejsca na dysku na narzędzia i modele (instalator pobiera ok. 10 GB, jednorazowo).
-- Teksty drukowane po polsku (pisma także z angielskim). Pismo odręczne, np. podpisy, zostaje obrazkiem.
-- Python 3 z PyQt6, żeby mieć okno programu. Bez PyQt6 Skryba działa w przeglądarce.
-
-Instalacja jest opisana niżej, w części „Instalacja”.
+**Wymagania:** Linux (Ubuntu, KDE neon, Debian), karta graficzna z ok. 8 GB pamięci (Vulkan),
+ok. 14 GB miejsca na dysku, teksty po polsku.
 
 ## Uruchomienie
 
