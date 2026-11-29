@@ -1,15 +1,51 @@
 # Skryba
 
+**Skryba robi ze zeskanowanej książki albo pisma prawdziwy tekst**, który można zaznaczyć, skopiować,
+poprawić i wydrukować od nowa. Na wejściu jest PDF, w którym strony są tylko zdjęciami (tak wyglądają
+skany z biblioteki, z archive.org albo z ksero). Na wyjściu dostajesz albo nowo złożoną książkę gotową
+do druku, albo pismo odtworzone tak, jak wyglądało, ale z tekstem, który da się edytować.
+
 > Claude AI slop, vibecoded 100% for fun.
 
-Program zamienia skany (PDF z obrazami stron) na prawdziwy tekst. Działa w całości na tym komputerze,
-bez usług w chmurze. Ma dwa tryby:
+## Czym to się różni od „PDF do Worda” i zwykłego OCR
 
-- **Książka** — z każdej strony zostaje sam tekst z podziałem na akapity, przypisami dolnymi i kursywą,
-  a na końcu powstaje nowy skład do druku (np. A5) i układ składek do zszycia.
-- **Dokument** — strona zostaje odtworzona w układzie oryginału. Tekst trafia na swoje miejsca jako
-  prawdziwy, edytowalny tekst. Wszystko, co tekstem nie jest (logo, pieczątki, podpisy, linie tabel),
-  zostaje na stronie jako grafika wycięta ze skanu.
+- **Mniej błędów i wiadomo, gdzie ich szukać.** Zwykłe rozpoznawanie tekstu (OCR) w Wordzie, Adobe czy
+  Google czyta stronę raz, jednym programem, i pomyłki zostawia po cichu. Skryba czyta każdą stronę trzy
+  razy, trzema różnymi programami, i porównuje odczyty słowo po słowie. To, co się zgadza, przyjmuje.
+  Tam, gdzie odczyty się różnią, pokazuje Ci wycinek skanu i warianty do wyboru (zwykle 1–2 miejsca na
+  stronę). W testach na starym druku klasyczny OCR robił 13 błędów na stronę, najlepszy pojedynczy model
+  AI 3, a Skryba po porównaniu prawie zero (szczegóły niżej, w „Wynikach testów”).
+- **Książka zostaje książką.** Word i podobne programy przy zamianie PDF-a próbują odtworzyć wygląd
+  strony (ramki, pola tekstowe, połamane wiersze) i układ często się rozsypuje. Skryba w trybie **książka** wyjmuje sam tekst (akapity, przypisy dolne, kursywa) i składa go od nowa,
+  np. w formacie A5, także jako składki do zszycia. Pieczątki biblioteki, numery stron i plamy nie trafiają
+  do tekstu.
+- **Pismo zostaje pismem.** W trybie **dokument** tekst stoi tam, gdzie na skanie, a logo, pieczątki,
+  podpisy i linie tabel zostają jako obrazki wycięte ze skanu.
+- **Wszystko na Twoim komputerze.** Bez chmury i bez konta, skany nigdzie nie wychodzą. Internet jest
+  potrzebny tylko raz, przy instalacji.
+- **Za to wolniej i potrzebna jest mocna karta graficzna:** około minuty na stronę, więc książka na
+  260 stron to ok. 4,5 godziny pracy komputera (można przerywać i wznawiać).
+
+## Jak to działa w skrócie
+
+1. Program wycina strony z PDF-a.
+2. Każdą stronę czytają trzy programy: **Tesseract** (klasyczny OCR: nie zmyśla słów, ale myli znaki),
+   **Qwen3.5-9B** (model AI, który „patrzy” na obraz strony: najdokładniejszy, ale potrafi po cichu podmienić
+   słowo na inne) i **MinerU** (model AI do dokumentów, dobrze rozpoznaje m.in. przypisy). Oba modele AI
+   działają lokalnie, na karcie graficznej.
+3. Odczyty są porównywane słowo po słowie. Spory rozstrzyga głosowanie, słownik i reguły interpunkcji.
+   Czego nie da się rozstrzygnąć pewnie, trafia do Ciebie do korekty (wybór klawiszem 1, 2 albo 3).
+4. Na koniec powstaje PDF: nowy skład książki albo odtworzone strony pisma, plus sam tekst.
+
+## Wymagania
+
+- Linux: Ubuntu, KDE neon albo Debian (na innych dystrybucjach pakiety trzeba dobrać samemu).
+- Karta graficzna z ok. 8 GB pamięci i działającym Vulkanem (AMD, Intel albo NVIDIA).
+- Ok. 14 GB miejsca na dysku na narzędzia i modele (instalator pobiera ok. 10 GB, jednorazowo).
+- Teksty drukowane po polsku (pisma także z angielskim). Pismo odręczne, np. podpisy, zostaje obrazkiem.
+- Python 3 z PyQt6, żeby mieć okno programu. Bez PyQt6 Skryba działa w przeglądarce.
+
+Instalacja jest opisana niżej, w części „Instalacja”.
 
 ## Uruchomienie
 
@@ -249,7 +285,7 @@ Tryb dokumentu sprawdzony wcześniej na dwóch próbkach: jednostronicowym piśm
 trzystronicowej umowie z odręcznymi podpisami. Układ, tabela, podpisy i wykropkowane linie zostają na miejscu.
 Dokładności tekstu w tym trybie nie mierzyłem na wzorcu.
 
-Skrypty i dane testów są w folderze `pilotaz/`.
+Skrypty i dane testów są w folderze `pilotaz/` obok programu. Nie ma go w repozytorium, bo zawiera skany książek.
 
 ## Ograniczenia
 
@@ -276,7 +312,11 @@ Skrypty i dane testów są w folderze `pilotaz/`.
 
 ## Instalacja
 
-Na tym komputerze wszystko jest już zainstalowane. Na innym komputerze (Ubuntu, KDE neon, Debian):
+Pobierz program (folder `skryba`) i zainstaluj pakiety systemowe (Ubuntu, KDE neon, Debian):
+
+```bash
+git clone https://github.com/Murzynejtor44/skryba.git
+```
 
 ```bash
 sudo apt install tesseract-ocr tesseract-ocr-pol poppler-utils aspell aspell-pl aspell-en python3-pil python3-numpy python3-pikepdf python3-pyqt6.qtwebengine python3-venv fonts-liberation curl
@@ -294,10 +334,9 @@ graficzna z ok. 8 GB pamięci i działającym Vulkanem (AMD, Intel lub NVIDIA).
 w folderze wskazanym zmienną `SKRYBA_DANE`, a gdy jej nie ma — w folderze nadrzędnym programu (jeżeli jest
 w nim `narzedzia/`, tak jak na tym komputerze), a domyślnie w `~/.local/share/skryba`.
 
-## Repozytorium (GitHub)
+## Co jest w repozytorium
 
-Folder `skryba/` jest gotowy do wysłania na GitHuba: zawiera tylko kod, ikonę, instrukcję i testy.
-`.gitignore` wyklucza narzędzia, projekty, skany i obrazy. Do repozytorium nie trafiają skany ani teksty
+Tylko kod, ikona, instrukcja i testy. `.gitignore` wyklucza narzędzia, projekty, skany i obrazy. Do repozytorium nie trafiają skany ani teksty
 książek (prawa autorskie) ani prywatne dokumenty. Modele i programy pobierane przez `instalacja.sh` mają
 własne licencje (m.in. MinerU — AGPL-3.0); repozytorium ich nie zawiera.
 
@@ -317,7 +356,7 @@ i rozpowszechniać, ale zmienione wersje też muszą być udostępniane na tej s
 | `skryba.py` | wszystkie kroki: silniki, porównanie, korekta, tekst książki, skład |
 | `rekonstrukcja.py` | odtwarzanie strony w trybie dokumentu |
 | `instalacja.sh` | pobranie narzędzi na innym komputerze |
-| `../pilotaz/skrypty/ocen_potok.py` | test na sześciu stronach z ręcznie sprawdzonym wzorcem |
+| `../pilotaz/skrypty/ocen_potok.py` | test na sześciu stronach z ręcznie sprawdzonym wzorcem (pliki `../pilotaz/` są poza repozytorium) |
 | `../pilotaz/skrypty/test_kursywa.py` | test wykrywania kursywy i pogrubienia |
 | `../pilotaz/skrypty/pismo_z_grafika.py` | testowe pismo z logo, zdjęciem, pieczątką i podpisem (tryb dokumentu) |
 | `../pilotaz/skrypty/przypisy_podglad.py` | podgląd stron z przypisami po samym Tesseracie |
