@@ -188,6 +188,8 @@ def wczytaj_projekt(nazwa: str) -> dict:
     p = pr.kat / "projekt.json"
     if p.exists():
         info.update(json.loads(p.read_text(encoding="utf-8")))
+    if info.get("pdf"):
+        info["pdf"] = st.sciezka_pliku(info["pdf"], pr.kat)
     return info
 
 
@@ -558,7 +560,7 @@ class Obsluga(BaseHTTPRequestHandler):
                 (PRACA / nazwa).mkdir(parents=True)
                 (PRACA / nazwa / "zrodlo.pdf").write_bytes(dane)
                 (PRACA / nazwa / "projekt.json").write_text(json.dumps(
-                    {"pdf": str(PRACA / nazwa / "zrodlo.pdf"), "tryb": tryb, "strony": zakres.replace(" ", "")}), encoding="utf-8")
+                    {"pdf": "zrodlo.pdf", "tryb": tryb, "strony": zakres.replace(" ", "")}), encoding="utf-8")
                 return self._json({"ok": True, "nazwa": nazwa})
             if metoda == "POST" and u.path == "/api/uruchom":
                 d = json.loads(self._cialo() or b"{}")

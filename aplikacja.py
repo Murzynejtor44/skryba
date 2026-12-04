@@ -13,6 +13,8 @@ systemowych. Zamknięcie okna kończy cały program — w tle nic nie zostaje.
 from __future__ import annotations
 
 import argparse
+import importlib.abc
+import importlib.util
 import os
 import shutil
 import signal
@@ -28,6 +30,23 @@ IKONY = Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "a
 SKROT = APLIKACJE / "skryba.desktop"
 IKONA = IKONY / "skryba.svg"
 GNIAZDO = f"skryba-{os.getuid()}"                  # nazwa kanału, po którym drugie uruchomienie znajduje pierwsze
+
+
+class PyQt6ZlaNazwa(importlib.abc.MetaPathFinder):
+    """Pakiet python3-pyqt6 6.12 z KDE neon (grudzień 2026) ma moduły nazwane „QtCore.cpython-312-abi3-….so”,
+    których Python nie rozpoznaje („No module named 'PyQt6.QtCore'”). Ten szukacz wskazuje je wprost. Działa
+    tylko wtedy, gdy zwykły import zawiedzie, więc po naprawie pakietu niczego nie zmienia."""
+
+    def find_spec(self, name, path, target=None):
+        if name.startswith("PyQt6.") and path:
+            for kat in path:
+                pliki = sorted(Path(kat).glob(name.rsplit(".", 1)[1] + ".cpython-*-abi3-*.so"))
+                if pliki:
+                    return importlib.util.spec_from_file_location(name, pliki[0])
+        return None
+
+
+sys.meta_path.append(PyQt6ZlaNazwa())
 
 
 def odswiez_menu() -> None:
@@ -62,7 +81,7 @@ def odinstaluj() -> str:
     import skryba
     return ("Skryba została usunięta z menu programów.\n\n"
             f"Projekty zostały w: {skryba.KORZEN / 'praca'}\n"
-            f"Pobrane narzędzia (ok. 14 GB) zostały w: {skryba.KORZEN / 'narzedzia'}\n"
+            f"Pobrane narzędzia (ok. 10 GB) zostały w: {skryba.KORZEN / 'narzedzia'}\n"
             f"Kod programu: {TU}\n\n"
             "Jeśli nie są już potrzebne, można te foldery usunąć zwykłym menedżerem plików.\n"
             "Ponowna instalacja: python3 aplikacja.py --zainstaluj")

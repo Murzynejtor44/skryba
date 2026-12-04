@@ -27,9 +27,11 @@ pobierz() {   # adres, plik docelowy
 }
 
 echo "== 1/4 llama.cpp z obsługą Vulkan (36 MB) =="
-pobierz "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-vulkan-x64.tar.gz" \
-        "$N/llama.cpp/llama-$LLAMA_TAG-bin-ubuntu-vulkan-x64.tar.gz"
-[ -x "$N/llama.cpp/llama-$LLAMA_TAG/llama-server" ] || tar -xzf "$N/llama.cpp/llama-$LLAMA_TAG-bin-ubuntu-vulkan-x64.tar.gz" -C "$N/llama.cpp"
+if [ ! -x "$N/llama.cpp/llama-$LLAMA_TAG/llama-server" ]; then
+  pobierz "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-vulkan-x64.tar.gz" \
+          "$N/llama.cpp/llama.tar.gz"
+  tar -xzf "$N/llama.cpp/llama.tar.gz" -C "$N/llama.cpp" && rm "$N/llama.cpp/llama.tar.gz"
+fi
 
 echo "== 2/4 model Qwen3.5-9B (5,7 GB + 0,9 GB) =="
 pobierz "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf" "$N/modele/qwen3.5-9b/Qwen3.5-9B-Q4_K_M.gguf"
@@ -45,7 +47,7 @@ if [ ! -x "$N/venv-mineru/bin/mineru-kit" ]; then
   "$N/venv-mineru/bin/python" -m pip install -q -U pip
   "$N/venv-mineru/bin/python" -m pip install -q -U "mineru>=4.0,<5"
 fi
-cat > "$N/mineru-home/config.yaml" <<EOF
+[ -f "$N/mineru-home/config.yaml" ] || cat > "$N/mineru-home/config.yaml" <<EOF
 model:
   base_dir: $N/mineru-home/models
   source: huggingface
@@ -54,13 +56,15 @@ model:
   vlm:
     engine: llama-cpp
 EOF
-MINERU_HOME="$N/mineru-home" "$N/venv-mineru/bin/mineru-kit" models download \
+MINERU_HOME="$N/mineru-home" "$N/venv-mineru/bin/python" "$N/venv-mineru/bin/mineru-kit" models download \
   --tier standard --small-backend onnx --vlm-engine llama-cpp --source huggingface
 
 echo "== Typst — program do składu (18 MB) =="
 mkdir -p "$N/typst"
-pobierz "https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz" "$N/typst/typst.tar.xz"
-[ -x "$N/typst/typst-x86_64-unknown-linux-musl/typst" ] || tar -xJf "$N/typst/typst.tar.xz" -C "$N/typst"
+if [ ! -x "$N/typst/typst-x86_64-unknown-linux-musl/typst" ]; then
+  pobierz "https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz" "$N/typst/typst.tar.xz"
+  tar -xJf "$N/typst/typst.tar.xz" -C "$N/typst" && rm "$N/typst/typst.tar.xz"
+fi
 
 echo
 echo "Gotowe. Sprawdzenie karty graficznej:"

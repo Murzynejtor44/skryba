@@ -42,7 +42,7 @@ from urllib.parse import parse_qs, urlparse
 
 # ----------------------------------------------------------------------------- ustawienia
 def katalog_danych() -> Path:
-    """Folder z narzędziami (narzedzia/, ok. 14 GB) i projektami (praca/). Kolejno: zmienna SKRYBA_DANE,
+    """Folder z narzędziami (narzedzia/, ok. 10 GB) i projektami (praca/). Kolejno: zmienna SKRYBA_DANE,
     folder nadrzędny programu (jeśli są w nim narzedzia/), a domyślnie ~/.local/share/skryba."""
     if os.environ.get("SKRYBA_DANE"):
         return Path(os.environ["SKRYBA_DANE"]).expanduser().resolve()
@@ -59,6 +59,7 @@ MODEL_QWEN = NARZ / "modele" / "qwen3.5-9b" / "Qwen3.5-9B-Q4_K_M.gguf"
 MMPROJ_QWEN = NARZ / "modele" / "qwen3.5-9b" / "mmproj-BF16.gguf"
 TESSDATA = NARZ / "tessdata_best"
 MINERU_KIT = NARZ / "venv-mineru" / "bin" / "mineru-kit"
+MINERU_PY = NARZ / "venv-mineru" / "bin" / "python"           # mineru-kit uruchamiany przez ten python (patrz cmd_mineru)
 MINERU_HOME = NARZ / "mineru-home"
 TYPST = NARZ / "typst" / "typst-x86_64-unknown-linux-musl" / "typst"
 PORT_LLAMA = 8112
@@ -209,6 +210,17 @@ def wyrownaj_tlo(gray):
     return Image.fromarray(n.astype(np.uint8))
 
 
+def sciezka_wzgledna(plik: str | Path, kat: Path) -> str:
+    """Plik leżący w katalogu danych zapisujemy względem projektu — cały folder da się wtedy przenieść."""
+    plik = Path(plik).resolve()
+    return os.path.relpath(plik, Path(kat).resolve()) if KORZEN.resolve() in plik.parents else str(plik)
+
+
+def sciezka_pliku(zapisana: str, kat: Path) -> str:
+    """Ścieżka bezwzględna pliku zapisanego w ustawieniach projektu (względnie albo bezwzględnie)."""
+    return str((Path(kat) / zapisana).resolve()) if zapisana else zapisana
+
+
 def cmd_przygotuj(args) -> None:
     from PIL import Image
     pr = Praca(args.praca)
@@ -224,7 +236,7 @@ def cmd_przygotuj(args) -> None:
     else:
         skala = 3 if dpi <= 170 else 2 if dpi <= 250 else 1
     (pr.kat / "ustawienia.json").write_text(
-        json.dumps({"pdf": pdf, "dpi": dpi, "skala": skala, "tryb": tryb}, indent=1), encoding="utf-8")
+        json.dumps({"pdf": sciezka_wzgledna(pdf, pr.kat), "dpi": dpi, "skala": skala, "tryb": tryb}, indent=1), encoding="utf-8")
     kolor = pr.kat / "kolor"
     if tryb == "dokument":
         kolor.mkdir(exist_ok=True)
@@ -402,6 +414,14 @@ def cmd_mineru(args) -> None:
         sys.exit("Działa jeszcze serwer llama.cpp (zajmuje pamięć karty). Zatrzymaj go przed uruchomieniem MinerU.")
     strony = [s for s in pr.lista_stron() if args.od_nowa or not (out / f"{s}.md").exists()]
     print(f"MinerU: {len(strony)} stron do rozpoznania")
+    # Po przeniesieniu folderu danych skrypt mineru-kit ma w pierwszym wierszu starą ścieżkę Pythona, a config.yaml
+    # starą ścieżkę modeli. Dlatego skrypt uruchamia python środowiska, a ścieżka modeli jest tu poprawiana.
+    konfig = MINERU_HOME / "config.yaml"
+    if konfig.exists():
+        tekst = konfig.read_text(encoding="utf-8")
+        nowy = re.sub(r"(?m)^(\s*base_dir:).*$", lambda m: f"{m.group(1)} {MINERU_HOME / 'models'}", tekst)
+        if nowy != tekst:
+            konfig.write_text(nowy, encoding="utf-8")
     env = dict(os.environ, MINERU_HOME=str(MINERU_HOME), MINERU_MODEL_SOURCE="local")
     t0 = time.time()
     for k in range(0, len(strony), 16):
@@ -411,7 +431,7 @@ def cmd_mineru(args) -> None:
             wej.mkdir()
             for s in partia:
                 shutil.copy(pr.strony / f"{s}.png", wej / f"{s}.png")
-            r = subprocess.run([str(MINERU_KIT), "parse", str(wej), "-o", str(wyj), "--tier", "standard", "--ocr-mode", "ocr"],
+            r = subprocess.run([str(MINERU_PY), str(MINERU_KIT), "parse", str(wej), "-o", str(wyj), "--tier", "standard", "--ocr-mode", "ocr"],
                                env=env, capture_output=True, text=True)
             if r.returncode != 0:
                 (pr.kat / "dziennik_mineru.log").write_text(r.stdout + r.stderr, encoding="utf-8")
